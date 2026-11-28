@@ -1,0 +1,512 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endless Runner - Jump Challenge</title>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #101d35, #263d60);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  color: white;
+}
+
+.game-wrapper {
+  width: 100%;
+  max-width: 850px;
+  text-align: center;
+}
+
+h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  color: #cbd5e1;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+
+.score-board {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.score-box {
+  background: #1e3354;
+  border: 1px solid #405779;
+  padding: 12px;
+  border-radius: 10px;
+  flex: 1;
+}
+
+.score-box span {
+  display: block;
+  color: #cbd5e1;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.score-box strong {
+  color: #facc15;
+  font-size: 23px;
+}
+
+.game-container {
+  position: relative;
+  width: 100%;
+  height: 320px;
+  background: linear-gradient(#71c8f4 0%, #d9f3ff 72%, #c6edbb 72%);
+  border: 4px solid white;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 15px 40px rgba(0,0,0,.3);
+}
+
+.sun {
+  position: absolute;
+  top: 25px;
+  right: 70px;
+  width: 48px;
+  height: 48px;
+  background: #ffdb32;
+  border-radius: 50%;
+  box-shadow: 0 0 35px #facc15;
+}
+
+.cloud {
+  position: absolute;
+  top: 55px;
+  left: 20%;
+  font-size: 40px;
+}
+
+.cloud.two {
+  top: 105px;
+  left: 65%;
+  font-size: 32px;
+}
+
+/* RUNNER FACES RIGHT */
+.player {
+  position: absolute;
+  bottom: 64px;
+  left: 75px;
+  width: 65px;
+  height: 75px;
+  font-size: 65px;
+  line-height: 1;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transform: scaleX(-1);
+  filter: drop-shadow(3px 4px 2px rgba(0,0,0,.25));
+}
+
+/* LARGE, HIGH-CONTRAST OBSTACLES */
+.obstacle {
+  position: absolute;
+  bottom: 64px;
+  width: 54px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 54px;
+  line-height: 1;
+  z-index: 4;
+  filter: drop-shadow(3px 5px 3px rgba(0,0,0,.4));
+}
+
+.ground {
+  position: absolute;
+  bottom: 0;
+  height: 70px;
+  width: 100%;
+  background: #287d37;
+  border-top: 7px solid #70c849;
+}
+
+.ground::after {
+  content: "";
+  position: absolute;
+  top: 22px;
+  left: 0;
+  width: 200%;
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 25px,
+    rgba(255,255,255,.35) 25px 45px
+  );
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 25, 45, .78);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  padding: 20px;
+}
+
+.overlay h2 {
+  font-size: 32px;
+  margin-bottom: 12px;
+  color: #facc15;
+}
+
+.overlay p {
+  margin-bottom: 20px;
+}
+
+.main-button {
+  border: none;
+  padding: 14px 32px;
+  background: #facc15;
+  color: #172033;
+  font-size: 17px;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.main-button:hover {
+  background: #ffe36e;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.jump-button {
+  width: min(250px, 70%);
+  padding: 19px;
+  border: none;
+  border-radius: 12px;
+  background: #facc15;
+  color: #172033;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #b58a0b;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.jump-button:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #b58a0b;
+}
+
+.instructions {
+  margin-top: 20px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.hidden { display: none !important; }
+
+.footer {
+  margin-top: 25px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+@media(max-width: 500px) {
+  .game-container { height: 270px; }
+  .player { left: 45px; }
+  .score-box strong { font-size: 19px; }
+  .score-box { padding: 9px 5px; }
+}
+</style>
+</head>
+
+<body>
+<div class="game-wrapper">
+
+  <h1>🏃 ENDLESS RUNNER</h1>
+  <p class="subtitle">Jump, dodge and beat your highest score!</p>
+
+  <div class="score-board">
+    <div class="score-box">
+      <span>YOUR SCORE</span>
+      <strong id="score">0</strong>
+    </div>
+    <div class="score-box">
+      <span>HIGH SCORE 🏆</span>
+      <strong id="highScore">0</strong>
+    </div>
+    <div class="score-box">
+      <span>SPEED</span>
+      <strong id="speed">1x</strong>
+    </div>
+  </div>
+
+  <div class="game-container" id="game">
+    <div class="sun"></div>
+    <div class="cloud">☁️</div>
+    <div class="cloud two">☁️</div>
+
+    <div class="player" id="player">🏃</div>
+    <div class="ground"></div>
+
+    <div class="overlay" id="startScreen">
+      <h2>READY TO RUN?</h2>
+      <p>Face the obstacles and jump to survive!</p>
+      <button class="main-button" id="startButton">START GAME</button>
+    </div>
+
+    <div class="overlay hidden" id="gameOverScreen">
+      <h2>GAME OVER!</h2>
+      <p id="finalScore">Your score: 0</p>
+      <p id="newRecord"></p>
+      <button class="main-button" id="restartButton">PLAY AGAIN ↻</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="jump-button" id="jumpButton">⬆ JUMP</button>
+  </div>
+
+  <div class="instructions">
+    DESKTOP: Press SPACE or UP ARROW to jump.<br>
+    MOBILE: Tap the JUMP button to avoid obstacles.
+  </div>
+
+  <div class="footer">
+    Endless Runner Game • Keep Running • Beat Your Record
+  </div>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+
+const scoreDisplay = document.getElementById("score");
+const highScoreDisplay = document.getElementById("highScore");
+const speedDisplay = document.getElementById("speed");
+
+const startScreen = document.getElementById("startScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
+
+const finalScore = document.getElementById("finalScore");
+const newRecord = document.getElementById("newRecord");
+
+let score = 0;
+let highScore = 0;
+let speed = 5;
+let velocityY = 0;
+let playerY = 0;
+let obstacles = [];
+let obstacleTimer = 0;
+let gameRunning = false;
+let animationId = null;
+let lastTime = 0;
+let scoreFraction = 0;
+
+try {
+  highScore = Number(localStorage.getItem("runnerHighScore")) || 0;
+} catch (error) {}
+
+highScoreDisplay.textContent = highScore;
+
+function startGame() {
+  if (gameRunning) return;
+
+  score = 0;
+  speed = 5;
+  velocityY = 0;
+  playerY = 0;
+  obstacleTimer = 0;
+  scoreFraction = 0;
+
+  obstacles.forEach(item => item.element.remove());
+  obstacles = [];
+
+  scoreDisplay.textContent = "0";
+  speedDisplay.textContent = "1x";
+  player.style.bottom = "64px";
+  player.textContent = "🏃";
+
+  startScreen.classList.add("hidden");
+  gameOverScreen.classList.add("hidden");
+
+  gameRunning = true;
+  lastTime = 0;
+
+  cancelAnimationFrame(animationId);
+  animationId = requestAnimationFrame(updateGame);
+}
+
+function jump() {
+  if (gameRunning && playerY === 0) {
+    velocityY = 14;
+  }
+}
+
+function createObstacle() {
+  const obstacle = document.createElement("div");
+  obstacle.className = "obstacle";
+
+  // Clear, colourful and visible obstacles
+  const choices = [
+    { icon: "🌵", label: "CACTUS" },
+    { icon: "🪨", label: "ROCK" },
+    { icon: "🚧", label: "BARRIER" },
+    { icon: "🪵", label: "LOG" }
+  ];
+
+  const choice = choices[Math.floor(Math.random() * choices.length)];
+  obstacle.textContent = choice.icon;
+  obstacle.setAttribute("aria-label", choice.label);
+
+  game.appendChild(obstacle);
+
+  obstacles.push({
+    element: obstacle,
+    x: game.clientWidth + 20
+  });
+}
+
+function updateGame(timestamp) {
+  if (!gameRunning) return;
+
+  const delta = lastTime
+    ? Math.min((timestamp - lastTime) / 16.667, 2)
+    : 1;
+
+  lastTime = timestamp;
+
+  scoreFraction += delta;
+
+  if (scoreFraction >= 5) {
+    score += Math.floor(scoreFraction / 5);
+    scoreFraction %= 5;
+    scoreDisplay.textContent = score;
+  }
+
+  speed = Math.min(5 + score / 100, 13);
+  speedDisplay.textContent = (speed / 5).toFixed(1) + "x";
+
+  // Jump physics
+  velocityY -= 0.7 * delta;
+  playerY += velocityY * delta;
+
+  if (playerY < 0) {
+    playerY = 0;
+    velocityY = 0;
+  }
+
+  player.style.bottom = (64 + playerY) + "px";
+
+  // Spawn obstacles
+  obstacleTimer += delta;
+
+  if (obstacleTimer > 75 + Math.random() * 35) {
+    createObstacle();
+    obstacleTimer = 0;
+  }
+
+  const playerRect = player.getBoundingClientRect();
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const obstacle = obstacles[i];
+
+    obstacle.x -= speed * delta;
+    obstacle.element.style.left = obstacle.x + "px";
+
+    const rect = obstacle.element.getBoundingClientRect();
+
+    const horizontalCollision =
+      playerRect.right - 8 > rect.left + 7 &&
+      playerRect.left + 8 < rect.right - 7;
+
+    const verticalCollision =
+      playerRect.bottom - 7 > rect.top + 7 &&
+      playerRect.top + 7 < rect.bottom - 7;
+
+    if (horizontalCollision && verticalCollision) {
+      endGame();
+      return;
+    }
+
+    if (obstacle.x < -70) {
+      obstacle.element.remove();
+      obstacles.splice(i, 1);
+    }
+  }
+
+  animationId = requestAnimationFrame(updateGame);
+}
+
+function endGame() {
+  gameRunning = false;
+  cancelAnimationFrame(animationId);
+
+  const isNewRecord = score > highScore;
+
+  if (isNewRecord) {
+    highScore = score;
+
+    try {
+      localStorage.setItem("runnerHighScore", highScore);
+    } catch (error) {}
+
+    highScoreDisplay.textContent = highScore;
+  }
+
+  finalScore.textContent = "Your score: " + score;
+  newRecord.textContent = isNewRecord
+    ? "🏆 NEW HIGH SCORE! AMAZING!"
+    : "Keep practising. Beat your record!";
+
+  player.textContent = "💥";
+  gameOverScreen.classList.remove("hidden");
+}
+
+document.getElementById("startButton")
+  .addEventListener("click", startGame);
+
+document.getElementById("restartButton")
+  .addEventListener("click", startGame);
+
+document.getElementById("jumpButton")
+  .addEventListener("pointerdown", event => {
+    event.preventDefault();
+    jump();
+  });
+
+document.addEventListener("keydown", event => {
+  if (event.code === "Space" || event.code === "ArrowUp") {
+    event.preventDefault();
+
+    if (!gameRunning && !startScreen.classList.contains("hidden")) {
+      startGame();
+    } else {
+      jump();
+    }
+  }
+});
+</script>
+</body>
+</html>
